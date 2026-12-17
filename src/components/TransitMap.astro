@@ -1,14 +1,11 @@
 ---
-import { branches, startStation, hub, blurFrom, blurTo } from '../data/achievements';
+import { branches, startStation, hub } from '../data/achievements';
 
 // Geometry (SVG user units)
-const SX = 70;                 // plain start station x
-const HX = 330;                // interchange x
-const HY = 310;                // interchange y (the whole entry line sits on this)
-const rowY = [90, 235, 385, 520];
-const stationX = [530, 670, 810, 950];
-const W = 1080;
-const H = 640;
+const HUBX = 150, X0 = 360, GAP = 160;
+const lanes = [50, 160, 270, 380];
+const exits = [192, 204, 216, 228];
+const textColour = ['#003366', '#3F7AA1', '#1C1C1C', '#7A705B'];
 
 // Everything the side panel needs, keyed by station id (read by the script).
 const payload = Object.fromEntries(
@@ -31,132 +28,57 @@ const payload = Object.fromEntries(
 );
 ---
 <div class="transit-wrap" data-transit>
-  <div class="transit-scroll">
-    <div class="transit-stage">
-      <svg
-        class="transit-map"
-        viewBox={`0 0 ${W} ${H}`}
-        role="group"
-        aria-label="Metro map of achievements. A line starts at Loyola School, Jamshedpur, blurs through earlier years, and comes into focus at St. Xavier's College, where it splits into four lines: National Finals, Semifinals and Finalists, Certifications, and Academic. Each station opens a side panel with details."
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <defs>
-          <linearGradient id="pc-grad" gradientUnits="userSpaceOnUse" x1={SX} y1="0" x2={HX} y2="0">
-            <stop offset="0" stop-color={blurFrom} />
-            <stop offset="1" stop-color={blurTo} />
-          </linearGradient>
-          <linearGradient id="fade-out" gradientUnits="userSpaceOnUse" x1={SX} y1="0" x2={HX} y2="0">
-            <stop offset="0" stop-color="#ffffff" />
-            <stop offset="1" stop-color="#000000" />
-          </linearGradient>
-          <linearGradient id="fade-in" gradientUnits="userSpaceOnUse" x1={SX} y1="0" x2={HX} y2="0">
-            <stop offset="0" stop-color="#000000" />
-            <stop offset="1" stop-color="#ffffff" />
-          </linearGradient>
-          <mask id="m-blur" maskUnits="userSpaceOnUse" x={SX - 20} y={HY - 60} width={HX - SX + 40} height="120">
-            <rect x={SX - 20} y={HY - 60} width={HX - SX + 40} height="120" fill="url(#fade-out)" />
-          </mask>
-          <mask id="m-sharp" maskUnits="userSpaceOnUse" x={SX - 20} y={HY - 60} width={HX - SX + 40} height="120">
-            <rect x={SX - 20} y={HY - 60} width={HX - SX + 40} height="120" fill="url(#fade-in)" />
-          </mask>
-          <filter id="pc-blur" filterUnits="userSpaceOnUse" x={SX - 20} y={HY - 60} width={HX - SX + 40} height="120">
-            <feGaussianBlur stdDeviation="7" />
-          </filter>
-        </defs>
+  <div class="seg" role="group" aria-label="Choose a route">
+    <button type="button" data-legend-all aria-pressed="true">All routes</button>
+    {branches.map((b) => (
+      <button type="button" data-legend-line={b.id} aria-pressed="false">{b.name}</button>
+    ))}
+  </div>
 
-        {/* Blurred stretch: unspecified pre-college achievements, intentionally unlabelled. */}
-        <g class="pre-college" aria-hidden="true">
-          <path d={`M ${SX} ${HY} L ${HX} ${HY}`} stroke="url(#pc-grad)" stroke-width="16" stroke-linecap="round" fill="none" filter="url(#pc-blur)" mask="url(#m-blur)" />
-          <path d={`M ${SX} ${HY} L ${HX} ${HY}`} stroke="url(#pc-grad)" stroke-width="16" stroke-linecap="round" fill="none" mask="url(#m-sharp)" />
-        </g>
+  <svg class="transit-map" viewBox="0 0 960 460" role="group" aria-label="Metro map of achievements. Each station opens a side panel with details." xmlns="http://www.w3.org/2000/svg">
+    <path d={`M60 210H${HUBX}`} stroke="#B9B2A0" stroke-width="3.5" fill="none" />
+    <circle cx="60" cy="210" r="6" class="station__dot" stroke="#B9B2A0" stroke-width="2.5" />
+    {startStation.lines.map((t, i) => <text x="60" y={178 + i * 16} text-anchor="middle" class="sm-name">{t}</text>)}
 
-        {/* Plain, named starting station (same dot as every other station, no icon). */}
-        <g class="plain-station" role="img" aria-label={startStation.name}>
-          <circle cx={SX} cy={HY} r="15" class="station__dot" />
-          {startStation.lines.map((t, i) => (
-            <text x={SX} y={HY + 42 + i * 18} text-anchor="middle" class="sm-name">{t}</text>
-          ))}
-        </g>
-
-        {/* The four branch lines */}
-        {branches.map((b, bi) => {
-          const y = rowY[bi];
-          const end = stationX[b.stations.length - 1] + 50;
-          return (
-            <path
-              class="branch dimmable"
-              data-line-id={b.id}
-              d={`M ${HX} ${HY} C ${HX + 72} ${HY}, ${HX + 62} ${y}, ${HX + 138} ${y} L ${end} ${y}`}
-              stroke={b.colour}
-              stroke-width="14"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              fill="none"
-            />
-          );
-        })}
-
-        {branches.map((b, bi) => (
-          <text x={HX + 148} y={rowY[bi] - 28} class="sm-line dimmable" data-line-id={b.id}>{b.name}</text>
-        ))}
-
-        {/* Interchange: a larger ring */}
-        <g class="interchange">
-          <circle cx={HX} cy={HY} r="28" class="hub__ring" />
-          <text x={HX + 16} y={HY + 70} text-anchor="end" class="sm-hub">{hub.name}</text>
-          <text x={HX + 16} y={HY + 90} text-anchor="end" class="sm-sub">{hub.sub}</text>
-        </g>
-
-        {/* Stations: real, focusable DOM groups */}
-        {branches.map((b, bi) =>
-          b.stations.map((st, si) => {
-            const x = stationX[si];
-            const y = rowY[bi];
+    {branches.map((b, bi) => {
+      const lane = lanes[bi], exit = exits[bi];
+      return (
+        <g class="dimmable" data-line-id={b.id}>
+          <path d={`M${HUBX} ${exit}L${HUBX + Math.abs(lane - exit)} ${lane}H${X0 + GAP * (b.stations.length - 1) + 40}`} stroke={b.colour} stroke-width="3.5" fill="none" />
+          <text x="300" y={lane - 20} class="sm-line" style={`fill:${textColour[bi]}`}>{b.name}</text>
+          {b.stations.map((st, si) => {
+            const x = X0 + GAP * si;
+            const yy = lane + 28 + 15 * (st.label.length - 1) + 16;
             return (
-              <g
-                class="station dimmable"
-                data-station={st.id}
-                data-line-id={b.id}
-                tabindex="0"
-                role="button"
-                aria-label={`${st.name}, ${st.year}. ${b.name} line. Opens details.`}
-              >
-                <circle cx={x} cy={y} r="30" fill="transparent" />
-                <circle cx={x} cy={y} r="15" class="station__dot" />
-                {st.label.map((t, i) => (
-                  <text x={x} y={y + 42 + i * 18} text-anchor="middle" class="sm-name">{t}</text>
-                ))}
-                <text x={x} y={y + 42 + st.label.length * 18 + 2} text-anchor="middle" class="sm-year">{st.year}</text>
+              <g class="station" data-station={st.id} tabindex="0" role="button" aria-label={`${st.name}, ${st.year}. ${b.name} line. Opens details.`}>
+                <circle cx={x} cy={lane} r="20" fill="transparent" />
+                <circle cx={x} cy={lane} r="16" class="halo" />
+                <circle cx={x} cy={lane} r="7" class="station__dot" stroke={b.colour} stroke-width="3" style={st.win ? `fill:${b.colour}` : undefined} />
+                {st.label.map((t, i) => <text x={x} y={lane + 28 + i * 15} text-anchor="middle" class="sm-name">{t}</text>)}
+                <text x={x} y={yy} text-anchor="middle" class="sm-year">{st.year}</text>
+                {st.tag && <text x={x} y={yy + 16} text-anchor="middle" class="sm-tag">{st.tag}</text>}
               </g>
             );
-          })
-        )}
-      </svg>
+          })}
+        </g>
+      );
+    })}
 
-      <div class="transit-legend" role="group" aria-label="Legend">
-        <p class="transit-legend__title">Legend</p>
-        <ul class="transit-legend__lines">
-          {branches.map((b) => (
-            <li>
-              <button type="button" class="legend-line" data-legend-line={b.id} aria-pressed="false">
-                <span class="legend-swatch" style={`background:${b.colour}`}></span>{b.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button type="button" class="legend-all" data-legend-all aria-pressed="true">Show all</button>
-        <div class="transit-legend__key">
-          <span class="key-item">
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="#fff" stroke="#1a1a1a" stroke-width="2.6" /></svg>
-            Station
-          </span>
-          <span class="key-item">
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fff" stroke="#0F3D56" stroke-width="4" /></svg>
-            Interchange
-          </span>
-        </div>
+    <rect x={HUBX - 11} y="176" width="22" height="68" rx="11" class="hub__ring" />
+    <text x={HUBX - 22} y="270" text-anchor="end" class="sm-hub">{hub.name}</text>
+    <text x={HUBX - 22} y="286" text-anchor="end" class="sm-year">{hub.sub}</text>
+  </svg>
+
+  <div class="mlist">
+    <p>{startStation.name}, then {hub.name}</p>
+    {branches.map((b, bi) => (
+      <div class="dimmable" data-line-id={b.id}>
+        <h4 style={`color:${textColour[bi]}; border-color:${textColour[bi]}`}>{b.name}</h4>
+        {b.stations.map((st) => (
+          <button type="button" data-station={st.id}>{st.name}<span>{st.year}</span></button>
+        ))}
       </div>
-    </div>
+    ))}
   </div>
 
   <div class="station-scrim" data-scrim></div>

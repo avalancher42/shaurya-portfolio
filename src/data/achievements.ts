@@ -12,6 +12,8 @@ export interface Station {
   institution?: string;   // left out when none is given
   overview: string;
   highlights: string[];   // only what is actually listed; never padded
+  tag?: string;           // short award line under the year
+  win?: boolean;          // filled station
   cta?: Cta;              // the blue button at the bottom of the panel
 }
 
@@ -35,11 +37,12 @@ export const branches: Branch[] = [
   {
     id: 'national-finals',
     name: 'National Finals',
-    colour: '#0F3D56',
+    colour: '#003366',
     chipText: '#ffffff',
     stations: [
       {
         id: 'beyond-180',
+        tag: '5th position',
         label: ['Beyond 180'],
         year: '2026',
         name: 'Beyond 180',
@@ -101,6 +104,7 @@ export const branches: Branch[] = [
     stations: [
       {
         id: 'tata-imagination',
+        tag: 'Round qualifier',
         label: ['Tata Imagination', 'Challenge'],
         year: '2025',
         name: 'Tata Imagination Challenge',
@@ -122,6 +126,7 @@ export const branches: Branch[] = [
       },
       {
         id: 'xavrang',
+        win: true, tag: '2nd Runner-Up',
         label: ['Xavrang'],
         year: '2026',
         name: 'Xavrang',
@@ -134,7 +139,7 @@ export const branches: Branch[] = [
   {
     id: 'certifications',
     name: 'Certifications',
-    colour: '#1A1A1A',
+    colour: '#1C1C1C',
     chipText: '#ffffff',
     stations: [
       {
@@ -156,11 +161,12 @@ export const branches: Branch[] = [
   {
     id: 'academic',
     name: 'Academic',
-    colour: '#A89A82',
+    colour: '#A39A84',
     chipText: '#111111',
     stations: [
       {
         id: 'bhattacharya',
+        win: true,
         label: ['Bhattacharya Pursuit', 'of Excellence Award'],
         year: '2025\u201326',
         name: 'Bhattacharya Pursuit of Excellence Award',
